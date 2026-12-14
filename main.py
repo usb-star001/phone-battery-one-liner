@@ -13,13 +13,27 @@ MAX_WORDS = 25
 MAX_CHARS = 200
 
 
+def validate(line: str) -> None:
+    """Refuse any line the bounty gate would reject."""
+    if not line.strip():
+        raise ValueError("line is only whitespace")
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry must be a single line")
+    words = len(line.split())
+    if words > MAX_WORDS:
+        raise ValueError(f"line has {words} words, over the {MAX_WORDS}-word limit")
+    if not 1 <= len(line) <= MAX_CHARS:
+        raise ValueError(f"line has {len(line)} characters, outside the 1-{MAX_CHARS} gate")
+    line.encode("utf-8")  # raises if not encodable as UTF-8
+
+
 def main() -> None:
-    if len(LINE.split()) > MAX_WORDS:
-        raise ValueError(f"line has {len(LINE.split())} words, over the {MAX_WORDS}-word limit")
-    if not 1 <= len(LINE) <= MAX_CHARS:
-        raise ValueError(f"line has {len(LINE)} characters, outside the 1-{MAX_CHARS} gate")
+    validate(LINE)
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUTPUT_PATH.write_text(LINE, encoding="utf-8")
+    # Read back and confirm the bytes on disk are exactly the line.
+    if OUTPUT_PATH.read_bytes() != LINE.encode("utf-8"):
+        raise OSError("written entry does not match the intended line")
 
 
 if __name__ == "__main__":
